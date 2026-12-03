@@ -1,0 +1,51 @@
+THE KINGDOM OF ARITHMOS — STEP 14: SCORE MANAGEMENT
+
+WHAT IS INCLUDED
+- Add positive points or deduct negative points for any of the 10 houses.
+- Every adjustment is an append-only ledger entry with reason, admin ID and timestamp.
+- Live leaderboard with all 10 houses, rank, total score and transaction count.
+- Latest 200 score history entries.
+- Export score history as CSV.
+- Supabase Realtime refresh when a score transaction is inserted, updated or deleted.
+- Participant refreshments Orders page remains paused; it has no menu, prices, cart or order placement.
+
+DATABASE
+The score ledger and its two admin RPC functions were previously applied to the ARITHMOS Supabase project:
+- public.house_score_transactions
+- public.score_admin_adjust(text, integer, text)
+- public.score_admin_leaderboard()
+
+The Realtime publication membership was also applied and verified for:
+- public.house_score_transactions
+
+The database currently has zero score entries. This is intentional; no house scores have been invented or seeded.
+Do not re-run the initial score migration unless you are intentionally rebuilding the database.
+
+FILES CHANGED
+- admin/index.html
+- admin/admin.js
+- admin/admin.css
+- portal.js
+- portal.css
+- score-management-step14.sql (initial schema/RPC reference)
+- score-management-realtime-step14-1.sql (Realtime publication reference)
+
+DEPLOY
+1. Extract this ZIP.
+2. Copy the contents of the `kingdom-of--arithmos` folder into the existing website repository, preserving folder paths.
+3. Commit and push the changes to the existing GitHub repository.
+4. Wait for the configured hosting deployment to finish, then open the admin page and sign in as an active Super Admin or Senior Admin.
+5. Open Score Management. It should show all 10 houses at zero until the first authorized score adjustment is recorded.
+
+TEST CHECKLIST
+- Sign in as Super Admin: Score Management is visible.
+- Sign in as Senior Admin: Score Management is visible.
+- Try a positive adjustment and confirm it appears in the leaderboard and history.
+- Try a negative adjustment and confirm it reduces the total and appears in history.
+- Open the admin page in a second authorized session and verify the leaderboard refreshes after a score change.
+- Export the history CSV.
+- Confirm the participant Orders page shows the paused-service message and offers no ordering controls.
+
+IMPORTANT
+Score corrections are recorded as new positive/negative entries; the historical ledger is not overwritten.
+The UI and static checks have been updated, but an actual browser sign-in and end-to-end adjustment test still needs to be performed by an authorized admin account.

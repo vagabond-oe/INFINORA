@@ -1,0 +1,35 @@
+THE KINGDOM OF ARITHMOS — STEP 15: AUCTION PURCHASE MANAGEMENT
+
+WHAT THIS MODULE DOES
+- Provides a dedicated Auction Purchases tab in the Administrator Hall.
+- Available to active Super Admin and Senior Admin accounts.
+- Lists awarded scientist purchases, winning house, final purchase price, purchase time and award status.
+- Shows all ten house wallet opening balances, total scientist spend, purchase count and current balance.
+- Shows the wallet transaction ledger (opening purses, admin credits/debits and scientist purchase debits).
+- Supports scientist/house search, house filtering and CSV export.
+- Refreshes automatically when purchase or wallet ledger records change.
+
+IMPORTANT SEPARATION
+- This is the administrator's auction scientist purchase ledger.
+- It is NOT the participant portal's refreshments Orders page.
+- The participant refreshments page remains frozen / temporarily unavailable.
+- This module is read-only. It does not manually create, edit, delete or reverse purchases.
+- A purchase is recorded by the existing auction_award_lot RPC, which atomically records the winning house, purchase, wallet debit and awarded lot.
+
+DATABASE
+- The migration auction-purchase-management-step15.sql installs the admin-only reporting RPC and Realtime publication entries.
+- The migration has already been applied to the connected ARITHMOS Supabase project (nkzugejrtclmnzxndwrl).
+- The RPC checks public.is_active_admin(auth.uid()) before returning records.
+
+DEPLOY
+1. Replace the matching project files in the existing GitHub repository with the files in this package.
+2. Commit and push the changes.
+3. Open Administrator Hall and sign in as an active Super Admin or Senior Admin.
+4. Open Auction Purchases and press Refresh ledger.
+5. Test search, house filter and CSV export. The current database has no real purchase records yet, so the ledger should show empty purchase history and the ten wallet rows.
+
+NEXT DEVELOPMENT
+- Admin Chat System
+- Settings & Configuration
+- Final security / role testing
+- Full ten-house auction simulation

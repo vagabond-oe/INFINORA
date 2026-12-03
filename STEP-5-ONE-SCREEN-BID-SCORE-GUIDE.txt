@@ -1,0 +1,25 @@
+ARITHMOS / KOA - STEP 5: ONE-SCREEN BID & SCORE LAYOUT
+
+WHAT CHANGED
+- The live scientist photo and details now occupy a persistent left-side panel on laptop/desktop screens.
+- Base price, current bidding price, bid increment controls, Place Bid, and recent bid feed are arranged in the right-side column.
+- The scientist panel stays visible while the operator interacts with the bidding controls.
+- On tablets and phones, the layout switches to a compact vertical layout and disables sticky positioning.
+- Existing website navigation, login, profile, auction RPC calls, house restrictions, and standings unlock behavior are retained.
+- No separate /house/ page has been reintroduced.
+
+DEPLOYMENT
+1. Extract this ZIP and deploy the KOA website files, replacing the previous Step 4 files.
+2. No new SQL migration is required for this visual/layout update.
+3. Test on the actual laptop display at normal browser zoom. If the browser viewport is unusually short, the page may still scroll; the scientist panel remains sticky on desktop while the bid controls are used.
+
+TEST CHECKLIST
+- Login with a house account and open Profile > Bid & Score.
+- Confirm scientist photo/name/details remain visible beside the controls.
+- Select +₹500, +₹1,000, +₹5,000, +₹10,000 and verify the preview updates.
+- Enter a custom increment greater than ₹10,000 and verify the preview updates.
+- Place a test bid only when a test lot is open.
+- Check another house account sees the same live bid.
+
+NOTE
+This is a frontend layout update. It does not change the auction database, balances, purchase accounting, or the real scientist data. Those remain separate future work and require their own reviewed SQL migration.

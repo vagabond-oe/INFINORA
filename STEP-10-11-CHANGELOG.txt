@@ -1,0 +1,20 @@
+Combined Step 10 + Step 11
+
+STEP 10
+- Added Super Admin-only house operator directory to Administrator Access.
+- Supports mapping existing Auth UIDs to House I–X, plus deactivate/reactivate.
+- Existing Senior Admin grant/suspend controls preserved.
+- Server-side RPC prevents active admin accounts from being assigned as house operators.
+- Uses existing unique house assignment constraint; no Auth user creation or password handling in browser.
+
+STEP 11
+- Added Auction Reports & Analytics section inside Auction Management.
+- Added summary totals, house performance, scientist-level results, latest 100 bids and purchase ledger.
+- Added CSV export for currently loaded report data.
+- Report access is limited to active administrators through an RPC.
+
+SCOPE
+- No changes to student portal tables or portal pages.
+- Existing config.js preserved.
+- No separate House folder/page added.
+- Live Supabase execution and browser tests pending.

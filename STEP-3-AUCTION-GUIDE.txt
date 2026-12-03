@@ -1,0 +1,53 @@
+ARITHMOS — STEP 3: AUCTION MANAGEMENT
+
+WHAT THIS UPDATE ADDS
+- Auction lot creation in Administrator Hall.
+- Base price and minimum increment fields.
+- Open, pause, resume and close controls.
+- Highest bid / leading house display.
+- Winner declaration based on the highest recorded bid.
+- Server-side RPC validation for student bids.
+- Realtime publication registration for auction_lots and auction_bids (if Supabase Realtime publication exists).
+
+IMPORTANT SETUP
+1. Keep a backup of your current project folder.
+2. In Supabase Dashboard > SQL Editor, create a new query.
+3. Open auction-management.sql from this ZIP and run the COMPLETE file once.
+4. If SQL reports an error, stop and send the exact error/screenshot; do not repeatedly run partial sections.
+5. Replace your local project files with the files from this ZIP (or extract this ZIP into a new folder and use that version).
+6. Open KOA/admin/index.html through Live Server and sign in with your existing administrator account.
+7. Open Auction Management and create a test lot.
+
+ROLE ACCESS
+- Super Admin: Auction Management + all Super Admin sections.
+- Senior Admin: Auction Management and Score Management only.
+- Students: may read auction lots/bids and place bids only while a lot is open, using the auction_place_bid RPC.
+
+BID RULES IN THIS STEP
+- The bidder must be signed in and have an active row in public.profiles.
+- Bids must be at least the base price for the first bid.
+- Later bids must be at least current highest bid + minimum increment.
+- The database locks the lot row while accepting a bid to avoid simultaneous bids bypassing the increment check.
+- No wallet deduction or scoreboard update is included yet. Those are intentionally reserved for the Score Management / ledger stage.
+
+TEST SAFELY
+Create a clearly named TEST lot with a small base price. Do not use real event auction items until student-side bidding, wallet rules and score ledger are completed and tested.
+
+DATABASE REQUIREMENTS
+This SQL expects the role functions from the earlier role setup to exist:
+- public.is_active_admin(uuid)
+It also expects public.profiles with columns:
+- id (UUID linked to auth.users)
+- house (text)
+- is_active (boolean)
+
+The SQL creates:
+- public.auction_lots
+- public.auction_bids
+- public.auction_create_lot(...)
+- public.auction_set_status(...)
+- public.auction_award_lot(...)
+- public.auction_place_bid(...)
+
+NEXT STEP
+Step 4 will build the Score Management ledger, house balances, auction spending records and automatic scoreboard calculations. Before that, student-side bid controls must be connected to auction_place_bid and verified with test accounts.

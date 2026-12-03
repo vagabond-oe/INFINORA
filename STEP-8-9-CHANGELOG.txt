@@ -1,0 +1,9 @@
+Combined Step 8 + Step 9 update
+- Added a read-only, authenticated Auction Display Laptop page at /display/.
+- Display shows scientist image/details, base price, highest bid, leading house, bid count, live bid history, upcoming scientists and winner announcement.
+- Added scientist catalogue management to Administrator Hall > Auction Management.
+- Admins can add scientist names/details/photos/prices/order and edit/delete draft lots.
+- Added auction metadata columns and secure admin-only RPCs in auction-scientist-management-step9.sql.
+- Updated Bid & Score scientist details to show the managed metadata.
+- No separate house page/folder and no changes to student portal tables.
+- Live Supabase/browser testing remains pending.

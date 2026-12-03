@@ -1,0 +1,43 @@
+ARITHMOS — STEP 3.1: SENIOR ADMIN SMART AUCTION CONSOLE
+
+This update prepares the event for up to 10 houses and three administration laptops.
+The existing role structure remains:
+- Super Admin laptop: complete system control.
+- Senior Admin laptop: auction and score operations; use the new fast manual bid console.
+- Auction Display laptop: presentation-only screen is a later module (Step 3.6).
+- House laptops: up to 10 house accounts; digital Place Bid interface is a later module (Step 3.3).
+
+HOUSE LABELS
+The current portal uses House I, House II, ... House VIII. This release extends the console to
+House IX and House X. Keyboard shortcuts in the console: 1–9 select House I–IX; 0 selects House X.
+Shortcuts only work when focus is not inside an input, select, or other editable control.
+
+INSTALLATION
+1. Back up your current KOA folder.
+2. Extract this ZIP and use the included KOA folder as the updated project copy.
+3. In Supabase SQL Editor, run auction-console-step3-1.sql.
+   Run it only after auction-management.sql has completed successfully.
+4. Deploy/run the updated KOA/admin/index.html using your normal hosting/Live Server setup.
+5. Sign in as Super Admin or Senior Admin and open Auction Management.
+6. Create an auction lot (or select an existing OPEN lot).
+7. In Fast manual bid entry, select the lot, house, enter the exact announced amount, and click
+   Record bid (or press Enter while the amount field is focused).
+8. Confirm the entry in the bid table and the console statistics.
+
+IMPORTANT CURRENT SCOPE
+- This is Step 3.1: the operator's manual verbal-bid console, 10-house selector, bid counter,
+  participating-house counter, highest bid and leading house, plus Realtime refresh.
+- It does not yet create house login accounts, enable the student Place Bid button, create the
+  presentation-only auction display, deduct wallets, or calculate final scores. Those are separate
+  upcoming modules.
+- Manual bids are stored in the same auction_bids table with source='manual'. The SQL allows
+  bidder_id to be NULL for an admin-entered verbal bid and records entered_by.
+- The SQL expects the existing public.is_active_admin(uuid) function and existing auction tables.
+- Bid validation is server-side: only active admins can record manual bids; the lot must be open;
+  the house must be House I through House X; and each bid must meet the base/minimum increment.
+- This console does not silently accept a lower bid, and it asks for confirmation before recording.
+
+OPERATIONAL NOTE
+Use the house dropdown to select the house for each spoken bid. Keyboard number shortcuts are
+available when focus is outside editable fields. For reliable live event use, test all 10 house labels,
+permissions, Realtime connectivity and the bid workflow before the event begins.

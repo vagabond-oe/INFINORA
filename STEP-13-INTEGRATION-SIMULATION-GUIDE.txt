@@ -1,0 +1,59 @@
+ARITHMOS / KOA — STEP 13: INTEGRATION PREFLIGHT & SIMULATION
+
+IMPORTANT
+This stage prepares and verifies the existing system. It does not publish the website and does not automatically create test bids, deduct money, award scientists, or alter student portal data.
+The SQL file in this step is READ-ONLY. It checks object presence, RLS flags, house/wallet rows, audit trigger coverage and Realtime publication membership.
+
+A. BEFORE RUNNING
+1. Keep the existing Supabase project. Do not reset it.
+2. Confirm the earlier migrations (auction core, Steps 3.1, 3.2, 4, 6–7, 8–9, fixed 10–11 and 12) have been run.
+3. Open SQL Editor and run auction-step13-preflight.sql.
+4. Review every result set. Any MISSING object or unexpected empty result must be investigated before simulation.
+5. This check uses the SQL Editor's elevated role for catalog visibility. It does NOT prove that authenticated users have the intended permissions.
+
+B. EXPECTED BASELINE
+- Auction tables and RPCs listed in the preflight are PRESENT.
+- Ten house mappings exist (House I through House X), each active for the event.
+- Ten wallet rows exist, with opening balances deliberately assigned by Super Admin.
+- Audit triggers cover the intended auction tables and INSERT/UPDATE/DELETE events.
+- Realtime publication includes auction_lots and auction_bids; wallet/purchase tables should also be present for live wallet updates.
+- Sensitive tables have RLS enabled. Review policies and grants separately; an RLS flag alone is not proof of correct policy behavior.
+
+C. SAFE SIMULATION PLAN (do not use real participant accounts or real event data)
+1. Create/use dedicated test logins for Super Admin, Senior Admin and two house operators. Never use shared participant credentials for testing.
+2. Confirm Super Admin can open Administrator Hall and manage auction settings.
+3. Confirm Senior Admin can open auction control/reporting features allowed by the role, but cannot manage Super Admin or house-account permissions.
+4. Confirm House I operator resolves to House I and House II operator resolves to House II in the main website's Profile > Bid & Score page.
+5. Attempt a cross-house request using House I credentials. Server must reject any attempt to submit as House II; do not rely on browser UI alone.
+6. Open a TEST draft lot, then open it for bidding. Confirm both house sessions and the display page show the same lot and current bid.
+7. Submit a permitted preset increment from House I. Confirm the bid appears in the shared ledger and other sessions update.
+8. Submit a custom increment greater than 10,000. Confirm the server checks the minimum and rejects malformed/too-low bids.
+9. Pause/close the test lot and confirm all house sessions reject further bids.
+10. Award only a test lot. Confirm the winning house, purchase record, wallet transaction and balance deduction agree exactly.
+11. Confirm the audit log records the test changes and only administrators can read it. A house operator must be denied access.
+12. Remove/mark test records using the application's supported admin workflow only after exporting any evidence needed. Do not manually delete audit records.
+
+D. THREE-ADMIN / TEN-HOUSE FULL TEST
+After the two-house test passes, repeat with the intended 3 admin roles and all 10 house test accounts on separate browser sessions/devices. Verify simultaneous bidding, realtime refresh, display-only behavior, wallet totals, standings unlock, and report exports. Run a controlled concurrency test with two houses bidding nearly simultaneously; one bid may be rejected if it no longer meets the minimum after the other commits, but balances and ledger must remain consistent.
+
+E. ACCEPTANCE CHECKLIST
+[ ] Super Admin permissions correct
+[ ] Senior Admin permissions limited correctly
+[ ] House I–X accounts each map to exactly one intended house
+[ ] All ten wallet rows and opening purses verified
+[ ] One shared lot state across all sessions
+[ ] Preset bid buttons work
+[ ] Custom increment validation works
+[ ] Manual Senior Admin bid entry works and is auditable
+[ ] Pause/close blocks bids
+[ ] Award records winning house and amount
+[ ] Wallet deduction and purchase ledger match award
+[ ] House dashboard shows only its own private wallet/purchases
+[ ] Standings unlock behavior remains intact
+[ ] Display laptop is presentation-only
+[ ] Audit log is administrator-only
+[ ] Reports and CSV export match database totals
+[ ] No changes to unrelated student portal records
+
+F. IMPORTANT LIMITATION
+A successful read-only preflight is not a full integration test. Real authentication, browser behavior, realtime delivery, RLS isolation, concurrency, award/debit atomicity, and display synchronization must be tested using dedicated test accounts. Do not publish the project until these checks pass.

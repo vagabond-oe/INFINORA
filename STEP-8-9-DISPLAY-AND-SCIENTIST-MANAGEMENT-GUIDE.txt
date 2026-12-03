@@ -1,0 +1,54 @@
+ARITHMOS / KOA — COMBINED STEP 8 + STEP 9
+Auction Display Laptop + Scientist Management
+
+WHAT IS INCLUDED
+STEP 8 — AUCTION DISPLAY LAPTOP
+- New read-only presentation page at /display/.
+- Dedicated display-account sign-in. This account does not need Super Admin or Senior Admin privileges.
+- Large scientist photo, name, biography, year/era, field, awards/discoveries, base price, highest bid, leading house and bid count.
+- Live bid history and upcoming scientist list.
+- Winner announcement after an administrator awards the lot.
+- Full-screen button for the projector / display laptop.
+- Realtime subscriptions plus a 15-second refresh fallback.
+- No bid buttons, editing controls, wallet controls or administration controls on the display page.
+
+STEP 9 — SCIENTIST MANAGEMENT
+- Added Scientist Name, Biography, Photo URL, Year/Era, Field, Awards/Discoveries, Base Price, Minimum Increment and Display Order fields to Administrator Hall > Auction Management.
+- Add 20–25 scientists now using temporary names such as Scientist 01, Scientist 02, etc.
+- Edit or delete draft scientist records before the auction begins.
+- Once a lot is no longer draft, its details are locked in this interface to protect the live auction record.
+- The same details appear on Bid & Score and the display laptop.
+
+FILES
+- display/index.html, display/display.css, display/display.js: read-only display laptop page.
+- admin/index.html, admin/admin.js, admin/admin.css: scientist management form and table.
+- portal.js: shows scientist metadata in the existing Bid & Score page.
+- auction-scientist-management-step9.sql: adds metadata columns and secure administrator RPC functions.
+- No separate house page/folder is added. Existing student portal and profile tables are not modified.
+
+INSTALLATION ORDER
+1. Keep your existing KOA project and config.js. Do not replace the Supabase URL or publishable anon key.
+2. In Supabase SQL Editor, run auction-scientist-management-step9.sql once.
+   This assumes the previous auction migrations and Step 6–7 wallet/purchase migration have already been run.
+3. Deploy/replace the website files from this ZIP, keeping the existing directory structure.
+4. Create one dedicated display login in Supabase Authentication > Users (email/password). Do not grant this account an admin role and do not map it to a house.
+5. Open https://YOUR-DOMAIN/display/ on the auction display laptop and sign in with that display account.
+6. Sign in to Administrator Hall > Auction Management. Add your scientist records and upload each photo to a public image location, then paste its image URL.
+7. Test with one draft scientist, open it, place a test bid from a house account, pause/close it, and award it from the admin console. Confirm the display updates and announces the winner.
+
+SCIENTIST IMAGE NOTES
+- Photo URL must be publicly readable by the authenticated browser. Use a stable HTTPS image URL.
+- The system stores the URL, not the image file itself.
+- You can use placeholder names and details now and replace them while the scientist lot remains in draft status.
+- Do not edit or delete a lot after bidding begins; this prevents changing a scientist's identity or terms during an active auction.
+
+DISPLAY ACCOUNT SECURITY
+- The display page has no write controls. It can only read auction lots and bids through the authenticated read policies.
+- Keep the display account credentials on the display laptop only.
+- Do not use a service_role key in config.js. The existing publishable anon key is appropriate for browser use.
+
+TESTING / LIMITATIONS
+- JavaScript syntax checks and ZIP structure checks are performed on the delivered files.
+- This package has not been run against your live Supabase project or tested in a real browser session.
+- Supabase SQL must be run before deploying the new pages; live data cannot appear until the migration and display account are configured.
+- The display selects the active open/paused lot; if there is no active lot, it shows the most recently awarded lot (if any), otherwise the next draft scientist.

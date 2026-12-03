@@ -1,0 +1,17 @@
+ARITHMOS / KOA – UPDATED PACKAGE NOTE
+
+The separate KOA/house/ bidding page has been removed as requested.
+House operators will use the existing main website flow:
+Login → Profile → Bid & Score.
+
+The auction-house-station-step3-2.sql migration is retained because its
+house-account mapping and server-side bidding RPCs are backend components
+that can support the integrated Bid & Score page. It does not require a
+separate /house/ webpage.
+
+No existing student portal pages or unrelated files were intentionally
+removed or changed in this packaging update.
+
+This package only removes the separate house webpage and its page-specific
+setup guide. The integrated Bid & Score interface still needs its own
+development update; it is not claimed to be completed by this package.

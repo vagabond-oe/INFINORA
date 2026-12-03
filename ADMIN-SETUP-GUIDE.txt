@@ -1,0 +1,98 @@
+ARITHMOS ADMIN DASHBOARD UPDATE
+
+1. Extract this ZIP and open the KOA folder in VS Code.
+2. In Supabase Dashboard, open SQL Editor and run admin-setup.sql ONCE.
+   Project: nkzugejrtclmnzxndwrl
+3. Keep config.js as supplied. It uses the existing publishable key; never add a service_role/secret key.
+4. Deploy the complete KOA folder to the same GitHub Pages/hosting location.
+5. Open /admin/ and sign in with an authorized administrator account.
+
+STUDENT ACCOUNT WORKFLOW
+- First create the student login in Supabase > Authentication > Users (email and password are set there).
+- Copy that Auth user's UID.
+- In Admin > Add / Link student, paste the UID and fill in profile fields.
+- To transfer a student, use Edit and choose the new house. Do not create a second Auth account.
+- Deactivate prevents the main student login from succeeding; activate restores it.
+
+CSV IMPORT LIMITATION
+A Google Forms response CSV does not contain Supabase Auth UIDs and cannot create Auth users/passwords.
+Create/confirm each Auth user first, then import a profile CSV containing:
+id, username, house, real_name, fictional_name, contact_email, is_active
+Use the included student-profile-import-template.csv as a header/example.
+The import upserts profile rows only. It does not create Auth accounts or send passwords.
+
+DATABASE EXPECTATIONS
+The live profiles table must contain:
+id, username, house, real_name, fictional_name, contact_email, created_at.
+admin-setup.sql adds is_active and admin-only INSERT/UPDATE policies.
+The existing admin allowlist function is_active_admin(uuid) must remain in place.
+
+
+PASSWORD MANAGEMENT (NEW)
+- Students can change their own password after login from the welcome panel. They must enter their current password and choose a new password of at least 8 characters.
+- The organiser cannot view a student's chosen password. Supabase stores password hashes, not readable passwords. This website never saves passwords in the profiles table or CSV exports.
+- In Admin Hall, use Reset password beside a student to set a temporary password. Give it to the student privately. On their next login, the site asks them to change it. The admin panel shows whether a change is required and the last recorded change date, not the password.
+
+REQUIRED ONE-TIME DATABASE UPDATE
+- Run the complete admin-setup.sql again in the SQL Editor. It adds is_active, must_change_password and password_changed_at if they are missing, and creates the profile-management policies.
+
+REQUIRED EDGE FUNCTION DEPLOYMENT (ADMIN RESET + CHANGE TRACKING)
+- The ZIP includes supabase/functions/arithmos-password-admin/index.ts. Deploy this function to the SAME Supabase project (nkzugejrtclmnzxndwrl).
+- With Supabase CLI installed and logged in, open a terminal in the KOA folder and run:
+  supabase link --project-ref nkzugejrtclmnzxndwrl
+  supabase functions deploy arithmos-password-admin
+- The hosted function uses Supabase's server-side environment secrets. Never paste SUPABASE_SERVICE_ROLE_KEY into config.js, admin.js, or any browser file.
+- After deployment, test student self-change and admin reset with a test account before using it for participants.
+- Do not deploy the website or run the SQL until you are ready; this ZIP contains the changes only.
+
+IMPORTANT
+- If a student forgets their password, the admin can set a new temporary password. The old password cannot be recovered or displayed.
+- Share temporary passwords privately and ask students to change them immediately.
+
+
+HOUSE PORTAL DESIGN UPDATE
+After a student logs in, the welcome area now displays a cinematic Great Hall background with slow zoom, subtle drifting fog, a house crest watermark, the assigned house name, and its motto. The public Houses section now has five distinct heraldic crest badges with hover animation. The five mottos are draft copy and can be edited in script.js in the HOUSES array. The hall image and dragon crest supplied for this update are stored in assets/. No database or Supabase schema change is required for this visual update.
+
+
+LOGIN COMPATIBILITY FIX
+- This version can load student profiles both before and after the optional
+  password-management migration. If must_change_password is not present yet,
+  it falls back to username, house and is_active.
+- The current live profiles table was checked: is_active exists, but
+  must_change_password was not present at the time of inspection.
+- This prevents the missing optional column from blocking student login.
+
+ROLE-BASED ADMIN ACCESS (NEW DEVELOPMENT TARGET 1)
+- Run admin-roles-setup.sql only after reviewing it and confirming the first Super Admin Auth UID.
+- In Supabase > Authentication > Users, create or identify YOUR administrator login and copy its UUID.
+- In admin-roles-setup.sql, replace the placeholder UUID in the final seed INSERT section, uncomment those two SQL lines, then run the file in SQL Editor.
+- The first seeded account becomes Super Admin. Sign in at /admin/.
+- Super Admin: complete control, Student Portal, Orders, Chats, Settings and administrator access.
+- Senior Admin: Auction Management and Score Management only.
+- Add Senior Admins by calling the protected super_admin_set_role function after signing in as Super Admin; this can be given a UI in the next development pass.
+- Do not delete or replace existing tables. This migration adds admin_roles and role-checking functions. Back up the database before applying migrations.
+- IMPORTANT: this role migration replaces the existing is_active_admin(uuid) function to use admin_roles. Existing admin allowlist entries will no longer authorize access unless seeded into admin_roles. Seed the Super Admin first and then add Senior Admins.
+- The Auction and Score pages are navigation placeholders in this first pass; their functional modules are the next build targets. Orders, Chats, Settings and Administrator Access are also scheduled for subsequent passes.
+
+ROLE-BASED ADMIN ACCESS (DEVELOPMENT TARGET 1)
+- Run admin-roles-setup.sql only after reviewing it and confirming the first Super Admin Auth UID.
+- In Supabase > Authentication > Users, identify YOUR administrator login and copy its UUID.
+- In admin-roles-setup.sql, replace the placeholder UUID in the final seed INSERT section, uncomment those two SQL lines, then run the file in SQL Editor.
+- The first seeded account becomes Super Admin. Sign in at /admin/.
+- Super Admin: complete control, Student Portal, Orders, Chats, Settings and administrator access.
+- Senior Admin: Auction Management and Score Management only.
+- The role-aware navigation is included. Auction and Score pages are placeholders in this first pass; their functional modules follow next. Orders, Chats, Settings and Administrator Access are also scheduled for subsequent passes.
+- IMPORTANT: this migration replaces the existing is_active_admin(uuid) function to use admin_roles. Existing admin allowlist entries will no longer authorize access unless added to admin_roles. Seed the Super Admin first, then add Senior Admins.
+- Do not place a service_role key in website files. Back up the database before applying migrations.
+
+
+STEP 2 — ADMINISTRATOR MANAGEMENT
+1. In Supabase SQL Editor, run admin-roles-management.sql AFTER admin-roles-setup.sql.
+2. Create the Senior Admin's Authentication account in Supabase > Authentication > Users.
+3. Copy that user's Auth UID. Do not share their password with this portal or paste it into SQL.
+4. Sign in to Administrator Hall using the Super Admin account.
+5. Open Administrator Access, paste the Senior Admin UID, and grant access.
+6. Use Suspend / Activate to control the Senior Admin account's role access.
+
+Only the Super Admin can call the administrator-list and role-management RPCs.
+This step manages administrator role records; it does not create Auth accounts.

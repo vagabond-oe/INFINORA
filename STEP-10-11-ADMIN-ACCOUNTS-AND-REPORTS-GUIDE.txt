@@ -1,0 +1,50 @@
+ARITHMOS / KOA — COMBINED STEP 10 + STEP 11
+Administrator & House Account Management + Auction Reports & Analytics
+
+STEP 10 — ACCOUNT MANAGEMENT
+Administrator Hall > Administrator Access (Super Admin only)
+- Existing Senior Admin grant/suspend controls remain available.
+- New House Operator Account section lists each mapped house operator with email, Auth UID, assigned house, active state and creation date.
+- Super Admin can map an existing Supabase Auth user to one of House I–X.
+- Super Admin can deactivate/reactivate a mapped house operator login without deleting its Auth account.
+- One active mapping per house is enforced by the existing auction_house_accounts unique house constraint.
+- An active administrator cannot also be mapped as a house operator.
+- The form does NOT create Auth users and does NOT handle passwords. Create each house operator account first in Supabase Authentication > Users, then copy its UID.
+- House operator account credentials should be used on that house's laptop. Each account can only bid for its server-assigned house through the existing RPC validation.
+
+STEP 11 — AUCTION REPORTS & ANALYTICS
+Administrator Hall > Auction Management > Reports & Analytics
+- Summary: scientists listed, scientists awarded, total bids, total spent and houses with purchases.
+- House performance: bid count, distinct scientists bid on, scientists won, total spent and remaining wallet balance.
+- Scientist results: status, bid count, participating houses, highest bid, leading house, winner and winning amount.
+- Recent bid history: latest 100 bids, including bid source and timestamp.
+- Purchase ledger: scientist, winning house, final price and purchase time.
+- Export Report CSV downloads the currently loaded report data.
+- Both Super Admin and Senior Admin can view auction reports. Only Super Admin can manage house operator account mappings.
+
+INSTALLATION
+1. Keep the existing website files and config.js. Do not change the existing Supabase URL or publishable anon key.
+2. Confirm the earlier migrations are already installed, in particular:
+   - admin-roles-setup.sql
+   - auction-management.sql
+   - auction-console-step3-1.sql
+   - auction-house-station-step3-2.sql
+   - auction-wallet-standings-step6-7.sql
+   - auction-scientist-management-step9.sql
+3. Run auction-management-step10-11.sql once in the existing Supabase SQL Editor.
+4. Deploy the updated website files, preserving the folder structure. Replace admin/index.html, admin/admin.js and admin/admin.css with these versions. Keep display/, assets/, portal files and config.js from this package.
+5. In Supabase Authentication > Users, create the 10 house operator login accounts if they do not already exist. Use strong unique passwords and share each privately with its assigned house.
+6. Sign in as Super Admin > Administrator Access. Map each existing Auth UID to its matching House I–X. One account per house is supported by the current schema.
+7. Open Auction Management > Load / Refresh reports to verify report output after test bids and awards exist.
+
+IMPORTANT SECURITY / SCOPE
+- Never put a Supabase service_role key in config.js or browser code. Keep the existing publishable anon key.
+- The new account mapping RPCs are Super Admin-only and enforce server-side role checks.
+- Reports are read through an admin-only SECURITY DEFINER RPC; no direct table write grants are added.
+- This update does not create or delete Supabase Auth users, does not alter student profiles, and does not modify student portal, orders, chats or existing unlock behavior.
+- No separate House page/folder is introduced. House users continue through Main Website > Login > Profile > Bid & Score.
+
+TESTING STATUS
+- JavaScript syntax check passed for admin/admin.js.
+- HTML element ID presence and ZIP structure checked.
+- The SQL migration has not been executed against the live Supabase project; live RLS/RPC behavior and browser rendering remain to be tested by running the migration and signing in with test accounts.

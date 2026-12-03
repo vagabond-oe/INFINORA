@@ -1,0 +1,33 @@
+ARITHMOS / KOA — STEP 12: SECURITY & AUDIT LOG
+
+WHAT THIS STEP ADDS
+- A private auction_security_audit table.
+- Automatic before/after row snapshots for INSERT, UPDATE and DELETE on:
+  auction_lots, auction_bids, auction_house_wallets,
+  auction_wallet_transactions, auction_house_purchases,
+  auction_house_accounts and admin_roles.
+- The authenticated actor UID and timestamp for each captured change.
+- An admin-only RPC, auction_admin_get_audit_log(100), returning the latest audit entries.
+- The audit table itself has RLS enabled and no direct table access for anon/authenticated.
+
+INSTALLATION ORDER
+1. Keep your existing Supabase project. Do not reset it.
+2. Confirm Steps 3 through 11 migrations have already succeeded, including the fixed Step 10–11 migration.
+3. Open Supabase Dashboard → SQL Editor.
+4. Open auction-security-audit-step12.sql from this folder.
+5. Run the complete file once. It is designed to be re-runnable for these audit triggers/functions.
+6. Expected result: “Step 12 audit triggers and admin-only audit RPC installed”.
+
+HOW TO CHECK
+- Sign in as Super Admin or Senior Admin and call:
+  SELECT * FROM public.auction_admin_get_audit_log(100);
+  Note: this SELECT is intended to be run in a signed-in app session; SQL Editor runs with elevated database privileges and is not a substitute for an authenticated-user permission test.
+- Make a harmless change to a draft auction lot through the app, then refresh the audit log.
+- A house operator should receive “Administrator access required” if it tries to call the audit RPC.
+
+SECURITY NOTES
+- This migration does not change passwords, Auth users, student profiles, orders, chats or existing student portal tables.
+- Audit records can contain row snapshots and operator UIDs. Keep access restricted to administrators.
+- The audit log is append-oriented through triggers, but a database owner/service-role user can still alter database objects or data. Protect owner credentials and never put a service-role key in browser code.
+- This step records changes; it does not by itself prove that all prior RLS policies or every earlier RPC is correctly configured. Complete the final role-by-role security test in Step 13.
+- Do not share screenshots containing secret keys or private user data.

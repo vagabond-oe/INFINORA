@@ -1,0 +1,33 @@
+ARITHMOS — STEP 4: INTEGRATED BID & SCORE
+
+WHAT CHANGED
+- Bidding controls are integrated into the existing Profile > Bid & Score page.
+- No separate /house/ page or house folder is included.
+- All 10 house operator accounts use the same Bid & Score interface after login.
+- House identity is read from the server-side auction_house_accounts mapping.
+- Live lot information comes from auction_lots; live bid history comes from auction_bids.
+- Realtime subscriptions refresh the active lot and bid history for all connected house sessions.
+
+BID CONTROLS
+- Preset increments: +₹500, +₹1,000, +₹5,000, +₹10,000.
+- Custom increment: must be greater than ₹10,000.
+- The displayed next bid is the current highest bid (or base price before the first bid) plus the chosen increment.
+- A confirmation appears before submitting.
+- The server checks the assigned house, lot status, increment, and minimum bid while locking the lot row.
+
+INSTALLATION
+1. Deploy the updated website files, preserving your existing config.js and Supabase project.
+2. In Supabase SQL Editor, run auction-bid-score-integration-step4.sql.
+3. This migration assumes the earlier auction migrations have already been run in order:
+   auction-management.sql
+   auction-console-step3-1.sql
+   auction-house-station-step3-2.sql
+4. Confirm the ten house operator Auth users are mapped in auction_house_accounts.
+5. Create/open an auction lot from the existing admin auction console. The lot title/description/image are the temporary scientist details; replace them when the final scientist list is ready.
+6. Test using two house accounts: a bid from one should appear on the other house's Bid & Score page.
+
+IMPORTANT LIMITATIONS
+- This is a static-code and syntax-checked update; it has not been tested against your live Supabase project or in a real browser session.
+- Existing sample balance, purchase, and standings sections are preserved. Automatic wallet deductions, purchase awards feeding the standings, and final real-time wallet calculations are not activated by this step; they require a separate accounting/award workflow.
+- Do not run the earlier separate-house-page deployment. This ZIP intentionally contains no KOA/house/ directory.
+- Do not replace your existing config.js or change unrelated student portal tables.

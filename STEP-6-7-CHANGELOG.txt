@@ -1,0 +1,6 @@
+Combined Step 6 + Step 7 update
+- Added live house wallet and awarded-scientist purchase history to the existing Bid & Score page.
+- Replaced the unlocked sample standings display with live Supabase house balances and purchase ledger.
+- Added secure wallet adjustment, house dashboard and atomic award/debit RPCs.
+- No separate house webpage or folder.
+- No changes to the existing student portal tables.

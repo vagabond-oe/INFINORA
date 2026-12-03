@@ -1,265 +1,396 @@
-/* INFINORA – navigation + magical motion
-   Sections: 1) mobile menu  2) pointer depth  3) scarf wave  4) billowing clouds
-             5) stars / dust / sparkles  6) the messenger owl (flies over every page) */
 (() => {
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const small = window.matchMedia("(max-width: 700px)").matches;
-  const lerp = (a, b, t) => a + (b - a) * t;
-  const rand = (a, b) => a + Math.random() * (b - a);
+    'use strict';
 
-  /* ---------- 1) mobile menu ---------- */
-  const menuToggle = document.getElementById("menuToggle");
-  const navLinks = document.getElementById("navLinks");
-  if (menuToggle && navLinks) {
-    menuToggle.addEventListener("click", () => {
-      const isOpen = navLinks.classList.toggle("open");
-      menuToggle.setAttribute("aria-expanded", String(isOpen));
-      menuToggle.setAttribute("aria-label", isOpen ? "Close navigation" : "Open navigation");
-    });
-    navLinks.querySelectorAll("a").forEach((link) => {
-      link.addEventListener("click", () => {
-        navLinks.classList.remove("open");
-        menuToggle.setAttribute("aria-expanded", "false");
-      });
-    });
-  }
+    /* =========================================================
+       DATA - edit the house names / mottos here.
+       They are used on the Houses page, About page and the
+       Login/Register "House" dropdown.
+       ========================================================= */
+    // Crests: houses VI-X reuse house-1..5.svg until you add house-6..10.svg
+    const HOUSES = [
+        { name: 'House I', motto: 'A flame may fade; our will shall not.', crest: 'assets/house-1.svg', mark: 'I' },
+        { name: 'House II', motto: 'Stand as one. Yield to none.', crest: 'assets/house-2.svg', mark: 'II' },
+        { name: 'House III', motto: 'Wisdom sees what power cannot.', crest: 'assets/house-3.svg', mark: 'III' },
+        { name: 'House IV', motto: 'From patience rises dominion.', crest: 'assets/house-4.svg', mark: 'IV' },
+        { name: 'House V', motto: 'Fortune favours the fearless mind.', crest: 'assets/house-5.svg', mark: 'V' },
+        { name: 'House VI', motto: 'Order is the highest form of beauty.', crest: 'assets/house-1.svg', mark: 'VI' },
+        { name: 'House VII', motto: 'Every proof begins with courage.', crest: 'assets/house-2.svg', mark: 'VII' },
+        { name: 'House VIII', motto: 'Count the stars; claim the sky.', crest: 'assets/house-3.svg', mark: 'VIII' },
+        { name: 'House IX', motto: 'Silence speaks louder than numbers.', crest: 'assets/house-4.svg', mark: 'IX' },
+        { name: 'House X', motto: 'The last bid is the boldest.', crest: 'assets/house-5.svg', mark: 'X' }
+    ];
+    const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
-  /* ---------- 2) gentle pointer depth (desktop) ---------- */
-  const scene = document.getElementById("scene");
-  const motion = scene && scene.querySelector(".scene-motion");
-  if (motion && !reduce && window.matchMedia("(pointer: fine)").matches) {
-    window.addEventListener("pointermove", (e) => {
-      motion.style.setProperty("--px", ((e.clientX / innerWidth - 0.5) * -14).toFixed(1) + "px");
-      motion.style.setProperty("--py", ((e.clientY / innerHeight - 0.5) * -10).toFixed(1) + "px");
-    });
-  }
-
-  /* ---------- sparkles shared with the owl trail ---------- */
-  let addSpark = () => {};
-
-  /* ---------- 5) stars, dust, shooting stars ---------- */
-  const canvas = document.getElementById("sparks");
-  if (canvas && !reduce) {
-    const ctx = canvas.getContext("2d");
-    let W = 0, H = 0, dpr = 1;
-    const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = canvas.clientWidth; H = canvas.clientHeight;
-      canvas.width = W * dpr; canvas.height = H * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const PAGES = ['home', 'about', 'houses', 'events', 'contact', 'login'];
+    const TITLES = {
+        home: 'Home', about: 'About', houses: 'Houses',
+        events: 'Events', contact: 'Contact', login: 'Login'
     };
-    resize(); window.addEventListener("resize", resize);
 
-    const starCount = small ? 45 : 90, dustCount = small ? 22 : 46;
-    const stars = Array.from({ length: starCount }, () => ({
-      x: Math.random(), y: Math.random() * 0.6, r: rand(0.4, 1.5), ph: rand(0, 6.28), sp: rand(0.6, 2.2)
-    }));
-    const dust = Array.from({ length: dustCount }, () => ({
-      x: Math.random(), y: Math.random(), r: rand(0.6, 2), vy: rand(0.008, 0.03), vx: rand(-0.01, 0.015), ph: rand(0, 6.28)
-    }));
-    const sparks = [];
-    let shooter = null, nextShot = performance.now() + rand(4000, 9000);
-    addSpark = (x, y) => { if (sparks.length < 80) sparks.push({ x, y, vx: rand(-14, 14), vy: rand(-10, 22), life: 1, r: rand(0.8, 2.2) }); };
+    /* ---------- Supabase ---------- */
+    const cfg = window.ARITHMOS_CONFIG || {};
+    const configured = Boolean(
+        cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY &&
+        !cfg.SUPABASE_URL.startsWith('YOUR_') && !cfg.SUPABASE_ANON_KEY.startsWith('YOUR_')
+    );
+    const sb = configured && window.supabase
+        ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY)
+        : null;
+    const AUTH_DOMAIN = cfg.AUTH_DOMAIN || 'arithmos.app';
+    const NOT_READY = 'Server not connected yet. Add your keys in config.js.';
 
-    let last = performance.now();
-    const draw = (now) => {
-      const dt = Math.min((now - last) / 1000, 0.05); last = now;
-      ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = "#f6dcab";
-      for (const s of stars) {
-        const a = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(now / 1000 * s.sp + s.ph));
-        ctx.globalAlpha = a * 0.85;
-        ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.r, 0, 6.283); ctx.fill();
-      }
-      for (const d of dust) {
-        d.y -= d.vy * dt; d.x += d.vx * dt + Math.sin(now / 2400 + d.ph) * 0.00025;
-        if (d.y < -0.02) { d.y = 1.02; d.x = Math.random(); }
-        if (d.x > 1.02) d.x = -0.02; if (d.x < -0.02) d.x = 1.02;
-        const a = 0.3 + 0.5 * Math.sin(now / 900 + d.ph);
-        const g = ctx.createRadialGradient(d.x * W, d.y * H, 0, d.x * W, d.y * H, d.r * 4);
-        g.addColorStop(0, `rgba(240,209,154,${Math.max(a, 0.08)})`); g.addColorStop(1, "rgba(240,209,154,0)");
-        ctx.globalAlpha = 1; ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(d.x * W, d.y * H, d.r * 4, 0, 6.283); ctx.fill();
-      }
-      for (let i = sparks.length - 1; i >= 0; i--) {
-        const p = sparks[i]; p.life -= dt * 0.9; p.x += p.vx * dt; p.y += p.vy * dt;
-        if (p.life <= 0) { sparks.splice(i, 1); continue; }
-        ctx.globalAlpha = p.life * 0.9; ctx.fillStyle = "#ffe3a8";
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r * p.life + 0.3, 0, 6.283); ctx.fill();
-      }
-      if (!shooter && now > nextShot) {
-        shooter = { x: rand(0.45, 0.95) * W, y: rand(0.04, 0.22) * H, life: 1 };
-        nextShot = now + rand(9000, 17000);
-      }
-      if (shooter) {
-        shooter.life -= dt * 1.1; shooter.x -= 520 * dt; shooter.y += 210 * dt;
-        if (shooter.life <= 0) shooter = null;
-        else {
-          const g = ctx.createLinearGradient(shooter.x, shooter.y, shooter.x + 110, shooter.y - 45);
-          g.addColorStop(0, `rgba(255,236,190,${shooter.life})`); g.addColorStop(1, "rgba(255,236,190,0)");
-          ctx.globalAlpha = 1; ctx.strokeStyle = g; ctx.lineWidth = 1.6;
-          ctx.beginPath(); ctx.moveTo(shooter.x, shooter.y); ctx.lineTo(shooter.x + 110, shooter.y - 45); ctx.stroke();
+    let profile = null; // Current student's profile
+
+    /* ---------- helpers ---------- */
+    const $ = (sel, root = document) => root.querySelector(sel);
+    const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+    const esc = (str) => String(str).replace(/[&<>"']/g, (c) => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+
+    function setStatus(el, message, type) {
+        el.textContent = message;
+        el.className = 'status' + (type ? ' ' + type : '');
+    }
+
+    /* =========================================================
+       PAGE ROUTER (smooth transitions are done in CSS)
+       ========================================================= */
+    const header = $('#siteHeader');
+    const menuToggle = $('#menuToggle');
+    let currentPage = null;
+
+    function closeMenu() {
+        header.classList.remove('open');
+        menuToggle.setAttribute('aria-expanded', 'false');
+    }
+
+    function showPage(id) {
+        if (!PAGES.includes(id)) id = 'home';
+        if (id === currentPage) return;
+        currentPage = id;
+
+        $$('.page').forEach((page) => {
+            const isActive = page.id === id;
+            page.classList.toggle('active', isActive);
+            page.setAttribute('aria-hidden', String(!isActive));
+            if ('inert' in page) page.inert = !isActive;
+        });
+
+        $$('[data-nav]').forEach((link) => {
+            const on = link.dataset.nav === id;
+            link.classList.toggle('active', on);
+            if (on) link.setAttribute('aria-current', 'page');
+            else link.removeAttribute('aria-current');
+        });
+
+        const active = $('#' + id);
+        if (active) active.scrollTop = 0;
+
+        document.title = (id === 'home' ? '' : TITLES[id] + ' | ') + 'The Kingdom of Arithmos';
+        closeMenu();
+    }
+
+    window.addEventListener('hashchange', () => showPage(location.hash.slice(1)));
+
+    menuToggle.addEventListener('click', () => {
+        const open = header.classList.toggle('open');
+        menuToggle.setAttribute('aria-expanded', String(open));
+    });
+
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeMenu(); if ($('#profileMenu')) { $('#profileMenu').hidden = true; $('#profileToggle').setAttribute('aria-expanded', 'false'); } } });
+
+    // close mobile menu when clicking outside it
+    document.addEventListener('click', (e) => {
+        if (!header.contains(e.target)) closeMenu();
+    });
+
+    // stagger index for entrance animations
+    $$('[data-stagger]').forEach((group) => {
+        Array.from(group.children).forEach((child, i) => child.style.setProperty('--i', i));
+    });
+
+    /* =========================================================
+       HOUSES (Houses page, About page chips, dropdowns)
+       ========================================================= */
+    function renderHouses() {
+        $('#houseGrid').innerHTML = HOUSES.map((h, i) => `
+            <article class="card house-card" style="--i:${i}" tabindex="0">
+                <img class="house-card-crest" src="${h.crest}" alt="${esc(h.name)} crest">
+                <span class="house-num">${ROMAN[i] || i + 1}</span>
+                <h3>${esc(h.name)}</h3>
+                <p>${esc(h.motto)}</p>
+            </article>`).join('');
+
+        $('#aboutHouses').innerHTML = HOUSES
+            .map((h) => `<span class="chip">${esc(h.name)}</span>`).join('');
+
+        $$('.house-select').forEach((select) => {
+            select.innerHTML = '<option value="" disabled selected>Choose your house</option>' +
+                HOUSES.map((h) => `<option value="${esc(h.name)}">${esc(h.name)}</option>`).join('');
+        });
+    }
+
+    /* =========================================================
+       LOGIN (accounts are created by the organiser, see admin/)
+       ========================================================= */
+    const loginLabel = $('#loginLabel');
+    const authBox = $('#authBox');
+    const welcome = $('#welcome');
+
+    function refreshAuthUI() {
+        if (profile) {
+            loginLabel.textContent = profile.username;
+            $('#studentTopHouse').textContent = profile.house;
+            const houseInfo = HOUSES.find((h) => h.name === profile.house);
+            if (houseInfo) {
+                $('#portalHouseName').textContent = houseInfo.name;
+                $('#portalHouseMotto').textContent = houseInfo.motto;
+                $('#portalCrest').src = 'assets/dragon-crest.png';
+                $('#portalCrest').alt = houseInfo.name + ' heraldic dragon crest';
+                $('#studentHomeScreen').style.setProperty('--house-crest', `url('${houseInfo.crest}')`);
+                $('#studentHomeScreen').dataset.house = houseInfo.name;
+            }
+            $('#passwordChangeHint').textContent = profile.must_change_password
+                ? 'An administrator has issued a temporary password. Change it now.'
+                : 'Your password is private and is never shown to the organiser.';
+            // Keep the login route visible while the authenticated house workspace is open.
+            showPage('login');
+            document.body.classList.add('student-portal-mode');
+            welcome.hidden = false;
+            authBox.hidden = true;
+            showStudentScreen('home');
+        } else {
+            loginLabel.textContent = 'Login';
+            document.body.classList.remove('student-portal-mode');
+            welcome.hidden = true;
+            authBox.hidden = false;
+            $('#profileMenu').hidden = true;
+            $('#profileToggle').setAttribute('aria-expanded', 'false');
         }
-      }
-      ctx.globalAlpha = 1;
-      requestAnimationFrame(draw);
-    };
-    requestAnimationFrame(draw);
-  }
-
-  /* ---------- 3) scarf wave ---------- */
-  const scarf = document.getElementById("scarf");
-  if (scarf && !reduce) {
-    const N = 28, strips = [];
-    for (let i = 0; i < N; i++) {
-      const s = document.createElement("i");
-      s.style.left = (i * 100 / N) + "%";
-      s.style.width = `calc(${100 / N}% + 1px)`;
-      s.style.backgroundSize = (N * 100) + "% 100%";
-      s.style.backgroundPosition = (i / (N - 1) * 100) + "% 0";
-      scarf.appendChild(s); strips.push(s);
     }
-    const dy = new Array(N).fill(0);
-    const tick = (ms) => {
-      const t = ms / 1000, h = scarf.clientHeight, sw = scarf.clientWidth / N;
-      for (let i = 0; i < N; i++) {
-        const d = N - 1 - i;                    // distance from the neck (right end)
-        const w = Math.pow(d / (N - 1), 1.15);  // 0 at the neck → 1 at the free end
-        dy[i] = h * w * (0.34 * Math.sin(d * 0.36 - t * 3.0) + 0.14 * w * Math.sin(d * 0.72 - t * 4.6 + 1.3))
-              + h * 0.12 * w * Math.sin(t * 1.1);                 // slow overall lift
-      }
-      for (let i = 0; i < N; i++) {
-        const next = i < N - 1 ? dy[i + 1] : dy[i] + (dy[i] - dy[i - 1]);
-        const ang = Math.atan2(next - dy[i], sw) * 57.2958;
-        strips[i].style.transform = `translateY(${dy[i].toFixed(2)}px) skewY(${ang.toFixed(2)}deg)`;
-      }
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  }
 
-  /* ---------- 4) billowing clouds (moves the noise map under the clouds) ---------- */
-  const offA = document.getElementById("offA"), offB = document.getElementById("offB");
-  if (offA && offB && !reduce && !small) {
-    let lastRun = 0;
-    const flow = (ms) => {
-      if (ms - lastRun > 45) {                // ~22 fps is plenty for slow clouds
-        lastRun = ms; const t = ms / 1000;
-        offA.setAttribute("dx", (t * 9 % 400).toFixed(1));
-        offA.setAttribute("dy", (Math.sin(t * 0.3) * 18).toFixed(1));
-        offB.setAttribute("dx", (-t * 7 % 400).toFixed(1));
-        offB.setAttribute("dy", (Math.cos(t * 0.25) * 16).toFixed(1));
-      }
-      requestAnimationFrame(flow);
-    };
-    requestAnimationFrame(flow);
-  } else if (small) {
-    document.querySelectorAll(".warp").forEach((w) => (w.style.display = "none"));
-  }
-
-  /* ---------- 6) the messenger owl ---------- */
-  const OW = 329, OH = 217;                    // owl artwork size
-  const owl = document.createElement("div");
-  owl.className = "owl";
-  owl.setAttribute("aria-hidden", "true");
-  owl.innerHTML = '<div class="owl-in"><img class="bd" src="images/owl-body.png" alt=""><img class="wl" src="images/owl-wing-l.png" alt=""><img class="wr" src="images/owl-wing-r.png" alt=""></div>';
-  document.body.appendChild(owl);
-  const wl = owl.querySelector(".wl"), wr = owl.querySelector(".wr"), inner = owl.querySelector(".owl-in");
-
-  const KEY = "infinoraOwl";
-  let base = Math.min(270, Math.max(110, innerWidth * 0.21));
-  window.addEventListener("resize", () => { base = Math.min(270, Math.max(110, innerWidth * 0.21)); });
-
-  const homeSpot = () => {                       // where the owl sits in the artwork (by the moon)
-    if (!scene) return null;
-    const r = scene.getBoundingClientRect();
-    const w = 0.2712 * r.width;
-    const x = r.left + 0.6694 * r.width, y = r.top + 0.1665 * r.height;
-    if (x < 0 || x + w > innerWidth + 4 || y < 0) return null;   // moon not on screen (small phones)
-    return { x, y, w };
-  };
-
-  let mode = "rest", restUntil = 0, seg = null, home = null, homeStart = 0, last = { x: 0, y: 0, dir: 1 };
-
-  function newSegment(from) {
-    const dir = from ? from.dir : (Math.random() < 0.5 ? 1 : -1);
-    const margin = base * 1.3;
-    const sx = from ? from.x : (dir > 0 ? -margin : innerWidth + margin);
-    const sy = from ? from.y : rand(0.12, 0.6) * innerHeight;
-    const ex = dir > 0 ? innerWidth + margin : -margin;
-    const ey = rand(0.1, 0.62) * innerHeight;
-    const dist = Math.abs(ex - sx);
-    seg = {
-      sx, sy, ex, ey, dir, start: performance.now(),
-      dur: Math.max(7000, dist / rand(95, 130) * 1000),
-      amp: rand(0.05, 0.11) * innerHeight, freq: rand(1.2, 2.2), ph: rand(0, 6.28),
-      s0: from && from.w ? from.w / base : rand(0.6, 0.85), s1: rand(0.65, 1.05)
-    };
-    mode = "fly";
-  }
-  const pos = (p) => {
-    const x = lerp(seg.sx, seg.ex, p);
-    const fade = Math.min(1, p * 5);             // flap-path wave eases in so take-off is smooth
-    const y = lerp(seg.sy, seg.ey, p) + seg.amp * fade * Math.sin(p * 6.283 * seg.freq + seg.ph);
-    return { x, y };
-  };
-
-  function place(x, y, w, tilt, dirX, flap) {
-    const h = w * OH / OW;
-    owl.style.width = w + "px"; owl.style.height = h + "px";
-    owl.style.transform = `translate3d(${(x - w / 2).toFixed(1)}px, ${(y - h / 2).toFixed(1)}px, 0)`;
-    inner.style.transform = `scaleX(${dirX}) rotate(${tilt.toFixed(2)}deg) translateY(${(flap * -2.5).toFixed(2)}px)`;
-    wl.style.transform = `rotate(${(flap * 10).toFixed(2)}deg)`;
-    wr.style.transform = `rotate(${(-flap * 10).toFixed(2)}deg)`;
-  }
-
-  // start-up: continue from where the owl was on the previous page, or sit by the moon first
-  let saved = null;
-  try { saved = JSON.parse(sessionStorage.getItem(KEY) || "null"); } catch (e) {}
-  if (saved && Date.now() - saved.ts < 9000) {
-    owl.classList.add("on");
-    newSegment({ x: saved.x * innerWidth, y: saved.y * innerHeight, dir: saved.dir, w: saved.w * base });
-  } else {
-    home = homeSpot();
-    if (home) { mode = "home"; homeStart = performance.now(); owl.classList.add("on"); }
-    else { mode = "rest"; restUntil = performance.now() + 1500; }
-  }
-
-  if (reduce) {                                   // calm mode: owl rests by the moon, no flying
-    const h = homeSpot();
-    if (h) { owl.classList.add("on"); place(h.x + h.w / 2, h.y + (h.w * OH / OW) / 2, h.w, 0, 1, 0); }
-    return;
-  }
-
-  let sparkAt = 0, saveAt = 0;
-  const loop = (now) => {
-    const flap = Math.sin(now / 1000 * (mode === "home" ? 6 : 8.5));
-    if (mode === "home") {
-      const h = homeSpot() || home;
-      const cx = h.x + h.w / 2, cy = h.y + (h.w * OH / OW) / 2;
-      place(cx, cy + Math.sin(now / 700) * 4, h.w, 0, 1, flap * 0.6);
-      if (now - homeStart > 2600) {               // take off from the moon and sweep across the page
-        newSegment({ x: cx, y: cy, dir: -1, w: h.w });
-        seg.ex = -base * 1.3; seg.ey = innerHeight * 0.34; seg.dur = Math.max(9000, (cx + base) / 105 * 1000);
-        seg.amp = innerHeight * 0.07; seg.freq = 1.5; seg.ph = 0;
-      }
-    } else if (mode === "fly") {
-      const p = Math.min(1, (now - seg.start) / seg.dur);
-      const a = pos(p), b = pos(Math.min(1, p + 0.01));
-      const w = base * lerp(seg.s0, seg.s1, Math.sin(p * Math.PI * 0.5));
-      const tilt = Math.max(-14, Math.min(14, Math.atan2(b.y - a.y, Math.abs(b.x - a.x) + 0.001) * 57.3 * 0.9));
-      place(a.x, a.y, w, tilt, seg.dir, flap);
-      last = { x: a.x, y: a.y, dir: seg.dir, w };
-      if (now - sparkAt > 70) { sparkAt = now; addSpark(a.x - seg.dir * w * 0.3, a.y + w * 0.18); }
-      if (now - saveAt > 300) {
-        saveAt = now;
-        try { sessionStorage.setItem(KEY, JSON.stringify({ x: a.x / innerWidth, y: a.y / innerHeight, dir: seg.dir, w: w / base, ts: Date.now() })); } catch (e) {}
-      }
-      if (p >= 1) { mode = "rest"; owl.classList.remove("on"); restUntil = now + rand(2500, 7000); }
-    } else if (mode === "rest" && now > restUntil) {
-      newSegment(null); owl.classList.add("on");
+    function closeProfileMenu() {
+        $('#profileMenu').hidden = true;
+        $('#profileToggle').setAttribute('aria-expanded', 'false');
     }
-    requestAnimationFrame(loop);
-  };
-  requestAnimationFrame(loop);
+
+    function showStudentScreen(name) {
+        const home = name === 'home';
+        const settings = name === 'settings';
+        if (window.KOAPortal) window.KOAPortal.teardown();
+        $('#studentHomeScreen').hidden = !home;
+        $('#studentContentScreen').hidden = home || settings;
+        $('#studentSettingsScreen').hidden = !settings;
+        $$('.student-screen').forEach((el) => el.classList.remove('active'));
+        const active = home ? $('#studentHomeScreen') : settings ? $('#studentSettingsScreen') : $('#studentContentScreen');
+        active.classList.add('active');
+        if (settings) active.scrollTop = 0;
+        if (!home && !settings && window.KOAPortal && window.KOAPortal.has(name)) {
+            window.KOAPortal.setContext({ profile, sb, houses: HOUSES });
+            window.KOAPortal.mount(name, {
+                screen: $('#studentContentScreen'),
+                title: $('#studentSectionTitle'),
+                eyebrow: $('#studentSectionEyebrow'),
+                body: $('#studentSectionBody')
+            });
+        }
+        $$('#profileMenu [data-student-screen]').forEach((b) => b.classList.toggle('current', b.dataset.studentScreen === name));
+        $('#returnHouseBtn').hidden = home;
+        closeProfileMenu();
+    }
+
+    $('#profileToggle').addEventListener('click', () => {
+        const menu = $('#profileMenu');
+        menu.hidden = !menu.hidden;
+        $('#profileToggle').setAttribute('aria-expanded', String(!menu.hidden));
+    });
+    $$('#profileMenu [data-student-screen]').forEach((button) => {
+        button.addEventListener('click', () => showStudentScreen(button.dataset.studentScreen));
+    });
+    $('#returnHouseBtn').addEventListener('click', () => showStudentScreen('home'));
+    // close the Profile menu when clicking elsewhere
+    document.addEventListener('click', (e) => {
+        if (!$('#profileMenu').hidden && !e.target.closest('#profileMenu') && !e.target.closest('#profileToggle')) closeProfileMenu();
+    });
+
+    async function loadProfile(userId) {
+        // Backward-compatible profile loading: newer columns are optional so older databases still allow login.
+        const tries = [
+            'id, username, house, is_active, must_change_password, fictional_name',
+            'id, username, house, is_active, fictional_name',
+            'id, username, house, is_active'
+        ];
+        let result = null;
+        for (const cols of tries) {
+            result = await sb.from('profiles').select(cols).eq('id', userId).maybeSingle();
+            if (!result.error || !/column|schema cache/i.test(result.error.message || '')) break;
+        }
+        if (!result || result.error) return null;
+        const data = result.data;
+        if (data && typeof data.must_change_password === 'undefined') data.must_change_password = false;
+        return data;
+    }
+
+    $('#loginPanel').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const status = $('#loginStatus');
+        const button = $('button[type="submit"]', form);
+        const house = form.house.value;
+        const username = form.username.value.trim().toLowerCase();
+        const password = form.password.value;
+
+        if (!house || !username || !password) {
+            return setStatus(status, 'Please fill in house, username and password.', 'error');
+        }
+        if (!sb) return setStatus(status, NOT_READY, 'error');
+
+        const FAIL = 'Invalid house, username or password.';
+        button.disabled = true;
+        setStatus(status, 'Opening the gates...');
+
+        try {
+            const { data, error } = await sb.auth.signInWithPassword({
+                email: `${username}@${AUTH_DOMAIN}`,
+                password
+            });
+            if (error || !data.user) return setStatus(status, FAIL, 'error');
+
+            const found = await loadProfile(data.user.id);
+            if (!found || found.is_active === false || found.house !== house) {
+                await sb.auth.signOut();
+                return setStatus(status, FAIL, 'error');
+            }
+
+            profile = found;
+            form.reset();
+            setStatus(status, '');
+            refreshAuthUI();
+        } catch (err) {
+            setStatus(status, 'Network problem. Please try again.', 'error');
+        } finally {
+            button.disabled = false;
+        }
+    });
+
+    $('#passwordChangeForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const btn = $('#changePasswordBtn');
+        const status = $('#passwordChangeStatus');
+        const currentPassword = form.elements.currentPassword.value;
+        const newPassword = form.elements.newPassword.value;
+        const confirmPassword = form.elements.confirmPassword.value;
+        if (!sb || !profile) return setStatus(status, 'Please sign in again and retry.', 'error');
+        if (newPassword.length < 8) return setStatus(status, 'Use at least 8 characters for the new password.', 'error');
+        if (newPassword !== confirmPassword) return setStatus(status, 'The new passwords do not match.', 'error');
+        if (newPassword === currentPassword) return setStatus(status, 'Choose a password different from your current password.', 'error');
+        btn.disabled = true; setStatus(status, 'Verifying your current password…');
+        try {
+            const { data: { user }, error: userError } = await sb.auth.getUser();
+            if (userError || !user?.email) throw new Error('Your session expired. Please log in again.');
+            const { error: verifyError } = await sb.auth.signInWithPassword({ email: user.email, password: currentPassword });
+            if (verifyError) throw new Error('Current password is incorrect.');
+            const { error: updateError } = await sb.auth.updateUser({ password: newPassword });
+            if (updateError) throw updateError;
+            const { error: markError } = await sb.functions.invoke('arithmos-password-admin', { body: { action: 'student-confirm-change' } });
+            if (markError) throw new Error('Password changed, but the account status could not be updated. Contact the organiser.');
+            profile.must_change_password = false;
+            form.reset();
+            $('#passwordChangeHint').textContent = 'Password updated successfully. Your password remains private.';
+            setStatus(status, 'Password changed successfully.', 'ok');
+        } catch (err) {
+            setStatus(status, err.message || 'Could not change password. Please try again.', 'error');
+        } finally { btn.disabled = false; }
+    });
+
+    $('#nameChangeForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const status = $('#nameChangeStatus');
+        const btn = $('#changeNameBtn');
+        const newName = form.elements.newName.value.trim();
+        if (newName.length < 2) return setStatus(status, 'Please enter at least 2 characters.', 'error');
+        if (!sb || !profile) return setStatus(status, 'Please sign in again and retry.', 'error');
+        btn.disabled = true; setStatus(status, 'Saving your name…');
+        try {
+            const { error } = await sb.rpc('update_display_name', { new_name: newName });
+            if (error) throw error;
+            profile.fictional_name = newName;
+            form.reset();
+            setStatus(status, 'Your name has been updated.', 'ok');
+        } catch (err) {
+            setStatus(status, /update_display_name|function/i.test(err.message || '') ? 'Name change is not set up yet. Run portal-setup.sql in Supabase.' : 'Could not update your name. Please try again.', 'error');
+        } finally { btn.disabled = false; }
+    });
+
+    // Logout: sign out and go back to the website home page
+    $('#logoutBtn').addEventListener('click', async () => {
+        if (window.KOAPortal) window.KOAPortal.teardown();
+        if (sb) { try { await sb.auth.signOut(); } catch (err) { /* ignore */ } }
+        profile = null;
+        refreshAuthUI();
+        currentPage = null;
+        location.hash = '#home';
+        showPage('home');
+    });
+
+    if (sb) {
+        // keep other tabs / expired sessions in sync (no awaits inside this callback)
+        sb.auth.onAuthStateChange((event) => {
+            if (event === 'SIGNED_OUT') { profile = null; refreshAuthUI(); }
+        });
+    }
+
+    /* =========================================================
+       CONTACT FORM -> Supabase "messages" table
+       ========================================================= */
+    $('#contactForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const status = $('#contactStatus');
+        const button = $('button[type="submit"]', form);
+        const name = form.elements.name.value.trim();
+        const email = form.elements.email.value.trim();
+        const message = form.elements.message.value.trim();
+
+        if (!name || !message) return setStatus(status, 'Please enter your name and a message.', 'error');
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            return setStatus(status, 'Please enter a valid email address.', 'error');
+        }
+        if (!sb) return setStatus(status, NOT_READY, 'error');
+
+        button.disabled = true;
+        const { error } = await sb.from('messages').insert({ name, email, message });
+        button.disabled = false;
+
+        if (error) return setStatus(status, 'Could not send. Please try again.', 'error');
+        form.reset();
+        setStatus(status, 'Your raven has been sent. Thank you!', 'ok');
+    });
+
+    /* =========================================================
+       INIT
+       ========================================================= */
+    async function init() {
+        renderHouses();
+        showPage(location.hash.slice(1) || 'home');
+        refreshAuthUI();
+
+        // restore an existing login after page refresh
+        if (sb) {
+            try {
+                const { data } = await sb.auth.getSession();
+                if (data.session) {
+                    profile = await loadProfile(data.session.user.id);
+                    if (!profile) await sb.auth.signOut();
+                    refreshAuthUI();
+                }
+            } catch (err) { /* stay logged out */ }
+        }
+    }
+
+    init();
 })();

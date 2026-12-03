@@ -1,0 +1,62 @@
+ARITHMOS / KOA — COMBINED STEP 6 + STEP 7
+House Wallet, Automatic Scientist Purchases & Live House Standings
+
+WHAT THIS UPDATE DOES
+STEP 6 — HOUSE WALLET & PURCHASE MANAGEMENT
+- Adds one wallet for each of the ten houses.
+- Shows opening purse, available balance, total spent and number of scientists purchased in Bid & Score.
+- Shows that house's awarded scientist purchase history.
+- When an administrator awards a scientist, the winning house is recorded as the purchaser and the winning amount is deducted atomically from its wallet.
+- An award is rejected if the winning house does not have enough balance. The lot is not marked awarded and no partial debit is left behind.
+- Wallet and purchase changes refresh for signed-in house pages through Supabase Realtime.
+
+STEP 7 — LIVE STANDINGS & PURCHASE LEDGER
+- The existing question-based, one-time standings unlock remains in place.
+- While the existing five-minute unlock is active, the page loads live standings for all ten houses and the awarded-purchase ledger from Supabase.
+- Standings are ordered by remaining wallet balance.
+- Each house operator sees only its own wallet and purchase history outside the standings unlock.
+
+FILES
+- portal.js: renders live wallet, purchase history and live standings in the existing Bid & Score page.
+- auction-wallet-standings-step6-7.sql: adds auction wallet/purchase tables and secure RPC functions.
+- No /house/ folder or separate house page is included.
+
+INSTALL ORDER
+1. Keep the existing website files and Supabase configuration.
+2. In Supabase SQL Editor, run auction-wallet-standings-step6-7.sql once.
+3. Deploy the website files from this ZIP, replacing the previous Step 5 files.
+4. Allocate an opening purse to each house before starting the auction.
+
+OPENING PURSE CONFIGURATION
+The migration creates all ten wallets with ₹0. It does NOT automatically apply the sample ₹1 crore amount in portal-data.js.
+Choose the actual purse amount and update each house in Supabase SQL Editor. Example for House I:
+
+UPDATE public.auction_house_wallets
+SET opening_balance = 10000000, balance = 10000000, updated_at = now()
+WHERE house = 'House I';
+
+Repeat for House II through House X, changing the house name. 10000000 means ₹1 crore.
+Run this allocation only once per house, before the auction. If a wallet already has transactions or purchases, do not reset it with this example.
+
+ADMIN AWARD FLOW
+- Senior Admin opens / pauses / closes the lot using the existing auction console.
+- When ready, an active administrator uses the existing Award action.
+- The award RPC locks the lot and winning house wallet, checks funds, inserts the purchase and debit, and marks the lot awarded in one database transaction.
+- If balance is insufficient, add funds or resolve the purse amount before awarding.
+
+IMPORTANT
+- No existing student portal/profile/orders/chat tables are modified by this migration.
+- The existing sample ledger and sample opening purse in portal-data.js remain as non-live demonstration content for other legacy sections; the Bid & Score wallet/purchases and unlocked standings now use the auction database.
+- The migration assumes all previous auction and standings migrations have already been run, including portal-setup.sql (which creates standings_unlocks).
+- SQL has been reviewed for consistency and the JavaScript syntax check passed. It has NOT been executed against your live Supabase project, and no live browser test has been performed.
+
+TEST CHECKLIST
+1. Allocate an opening purse for each house.
+2. Sign in using each house account and open Profile > Bid & Score.
+3. Confirm the wallet balance is correct for that house.
+4. Run a test auction and place bids from two house accounts.
+5. Award the lot from an administrator account.
+6. Confirm only the winning house balance decreases and its purchase appears.
+7. Confirm all house pages refresh the wallet/purchase data.
+8. Unlock standings and confirm the ten-house ranking and purchase ledger show real database data.
+9. Test an insufficient-balance award and confirm it is rejected without awarding the lot.
